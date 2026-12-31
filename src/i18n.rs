@@ -341,6 +341,7 @@ mod tests {
             include_str!("notes_ui.rs"),
             include_str!("windows.rs"),
             include_str!("settings.rs"),
+            include_str!("uninstall.rs"),
             include_str!("widgets.rs"),
             include_str!("pane.rs"),
         ];

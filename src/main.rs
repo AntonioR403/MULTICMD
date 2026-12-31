@@ -16,6 +16,7 @@ mod settings;
 mod panels;
 mod term;
 mod theme;
+mod uninstall;
 mod widgets;
 mod windows;
 
@@ -222,7 +223,7 @@ pub struct App {
     win_drag: Option<Page>,
     dock_spot: Option<DropSpot>,
     prev_down: bool,
-    selftest: Option<String>,
+    pub selftest: Option<String>,
     /// pages kept in the left bar, under the workspaces
     pub sidebar_pages: Vec<Page>,
     win_opened: [Option<Instant>; 4],
@@ -344,7 +345,7 @@ impl App {
         settings.clamp();
         i18n::set_lang(settings.lang);
         cc.egui_ctx.options_mut(|o| o.zoom_with_keyboard = false);
-        let selftest_opens_notes = selftest.as_deref().is_some_and(|m| m != "open" && m != "focus" && m != "split" && m != "leave");
+        let selftest_opens_notes = selftest.as_deref().is_some_and(|m| m != "open" && m != "focus" && m != "split" && m != "leave" && m != "sideout" && m != "sidewin");
         let panel = arg_value("--panel");
         let is = |n: &str| panel.as_deref() == Some(n);
         let mut a = App {
@@ -392,12 +393,19 @@ impl App {
                 a.notes.notes[0].text = "Hiking near the lake
 Book a table for Saturday
 Fix the bike".to_string();
+                a.notes.add("Birthday present");
+                // only one note open: the others are folded to their title
+                let keep = a.notes.notes[1].id;
+                a.notes.open.retain(|id| *id == keep);
             }
             Some("creating") => {
                 a.notes.add("Groceries");
                 a.notes.creating = Some("Phone calls".to_string());
             }
             _ => {}
+        }
+        if matches!(a.selftest.as_deref(), Some("sideout") | Some("sidewin")) {
+            a.dock_sidebar(Page::Notes);
         }
         if let Some(mode) = a.selftest.clone() {
             if mode == "split" || mode == "leave" {
@@ -896,6 +904,9 @@ impl eframe::App for App {
                 let mut t = selftest::DRAG_TEST.lock().unwrap();
                 t.target = if self.selftest.as_deref() == Some("sidebar") {
                     Some(((inner.min.x + 60.0) * s, (inner.min.y + 420.0) * s))
+                } else if self.selftest.as_deref() == Some("sidewin") {
+                    // outside the main window, to the left of it
+                    Some(((inner.min.x - 70.0) * s, (inner.min.y + 400.0) * s))
                 } else {
                     Some(((inner.min.x + a.max.x - 30.0) * s, (inner.min.y + a.center().y) * s))
                 };
@@ -921,6 +932,8 @@ impl eframe::App for App {
             let ok = match mode.as_str() {
                 "sidebar" => self.sidebar_pages.contains(&Page::Notes),
                 "workspace" => self.spaces[self.active].tile_of(Page::Notes).is_some(),
+                "sideout" => self.spaces[self.active].tile_of(Page::Notes).is_some() && !self.sidebar_pages.contains(&Page::Notes),
+                "sidewin" => self.sep[Page::Notes.index()] && !self.sidebar_pages.contains(&Page::Notes) && self.spaces[self.active].tile_of(Page::Notes).is_none(),
                 _ => false,
             };
             if ok {
@@ -997,6 +1010,9 @@ impl eframe::App for App {
 
         if self.selftest.is_some() {
             ctx.input(|i| {
+                if i.pointer.any_down() {
+                    selftest::log(&format!("pointer down at {:?}", i.pointer.hover_pos()));
+                }
                 for e in &i.events {
                     if let egui::Event::Key { key, pressed: true, modifiers, .. } = e {
                         selftest::log(&format!("key {key:?} ctrl={} shift={}", modifiers.ctrl, modifiers.shift));
@@ -1010,7 +1026,11 @@ impl eframe::App for App {
             t.pane_count = w.panes.len();
             t.notice_count = self.notices.len();
             t.term_focus = ctx.memory(|m| m.has_focus(id));
-            if self.frames % 10 == 0 && matches!(self.selftest.as_deref(), Some("focus") | Some("split") | Some("leave")) {
+            if self.frames == 5 {
+                // test aid: stay in front of every other window, so that the mouse really hits this one
+                ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(egui::WindowLevel::AlwaysOnTop));
+            }
+            if self.frames % 10 == 0 && self.selftest.as_deref() != Some("workspace") && self.selftest.as_deref() != Some("sidebar") {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             }
         }
@@ -1028,6 +1048,11 @@ impl eframe::App for App {
 }
 
 fn main() -> eframe::Result {
+    // `multicmd --uninstall` removes the program (done by the program itself, no scripts needed)
+    if std::env::args().any(|a| a == "--uninstall") {
+        let has = |f: &str| std::env::args().any(|a| a == f);
+        std::process::exit(uninstall::run(has("--remove-data"), has("--yes"), has("--quiet")));
+    }
     // maintenance aid: `multicmd --write-icon assets/icon.ico` makes the program's icon file
     if let Some(path) = arg_value("--write-icon") {
         write_icon(&path);

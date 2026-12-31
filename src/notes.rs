@@ -15,7 +15,8 @@ pub struct Note {
 pub struct NotesState {
     pub notes: Vec<Note>,
     /// the note whose body is open for writing
-    pub selected: Option<usize>,
+    /// the notes that are open (showing their body); the others show only their title
+    pub open: std::collections::HashSet<u64>,
     pub dirty: bool,
     pub last_edit: Instant,
     pub persist: bool,
@@ -67,7 +68,7 @@ pub fn path() -> PathBuf {
 impl NotesState {
     pub fn load(persist: bool) -> Self {
         let notes = if persist { std::fs::read_to_string(path()).map(|t| parse(&t)).unwrap_or_default() } else { vec![] };
-        NotesState { notes, selected: None, dirty: false, last_edit: Instant::now(), persist, search: String::new(), creating: None, focus_title: false }
+        NotesState { notes, open: Default::default(), dirty: false, last_edit: Instant::now(), persist, search: String::new(), creating: None, focus_title: false }
     }
 
     /// Creates a note with this title and opens it for writing. Returns false when the title is empty.
@@ -78,20 +79,16 @@ impl NotesState {
         }
         let id = self.notes.iter().map(|n| n.id).max().unwrap_or(0) + 1;
         self.notes.insert(0, Note { id, stamp: stamp(), title: title.chars().take(80).collect(), text: String::new() });
-        self.selected = Some(0);
+        self.open.insert(id);
         self.touch();
         true
     }
 
     pub fn delete(&mut self, index: usize) {
         if index < self.notes.len() {
-            self.notes.remove(index);
+            let gone = self.notes.remove(index);
+            self.open.remove(&gone.id);
         }
-        self.selected = match self.selected {
-            Some(s) if s == index => None,
-            Some(s) if s > index => Some(s - 1),
-            other => other,
-        };
         self.touch();
     }
 
@@ -148,30 +145,30 @@ mod tests {
     #[test]
     fn a_note_needs_a_title_and_opens_for_writing() {
         let mut s = NotesState::load(false);
-        assert!(s.notes.is_empty() && s.selected.is_none());
+        assert!(s.notes.is_empty() && s.open.is_empty());
         assert!(!s.add("   "));
         assert!(s.notes.is_empty());
         assert!(s.add("  Groceries "));
         assert_eq!(s.notes[0].title, "Groceries");
-        assert_eq!(s.selected, Some(0));
+        assert!(s.open.contains(&s.notes[0].id), "a new note is open for writing");
         assert!(s.add("Phone calls"));
         assert_eq!(s.notes.len(), 2);
-        assert_eq!(s.selected, Some(0));
         assert_eq!(s.notes[0].title, "Phone calls");
+        assert_ne!(s.notes[0].id, s.notes[1].id);
     }
 
     #[test]
-    fn deleting_keeps_the_selection_sensible() {
+    fn deleting_a_note_forgets_that_it_was_open() {
         let mut s = NotesState::load(false);
         s.add("a");
         s.add("b");
-        s.add("c"); // order: c, b, a — c selected
-        s.selected = Some(2); // a
+        s.add("c"); // order: c, b, a — all three open
+        let (a_id, c_id) = (s.notes[2].id, s.notes[0].id);
+        s.open.remove(&a_id); // "a" is collapsed
         s.delete(0); // removes c
-        assert_eq!(s.selected, Some(1));
-        assert_eq!(s.notes[1].title, "a");
-        s.delete(1);
-        assert_eq!(s.selected, None);
-        assert_eq!(s.notes.len(), 1);
+        assert!(!s.open.contains(&c_id));
+        assert_eq!(s.notes.len(), 2);
+        assert!(s.open.contains(&s.notes[0].id), "b stays open");
+        assert!(!s.open.contains(&s.notes[1].id), "a stays collapsed");
     }
 }

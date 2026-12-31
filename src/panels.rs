@@ -105,6 +105,7 @@ impl App {
         let each = ((height - gap * (n as f32 - 1.0)) / n as f32).max(120.0);
         let mut close: Option<Page> = None;
         let mut window: Option<Page> = None;
+        let mut to_workspace: Option<(Page, DropSpot)> = None;
         for idx in 0..n {
             let page = self.sidebar_pages[idx];
             let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), each), egui::Sense::hover());
@@ -120,13 +121,54 @@ impl App {
             if out.separate {
                 window = Some(page);
             }
+            if self.selftest_on() {
+                let ctx = ui.ctx();
+                if let Some(inner) = ctx.input(|i| i.viewport().inner_rect) {
+                    let s = ctx.pixels_per_point();
+                    if self.frames % 20 == 0 { crate::selftest::log(&format!("side header: rect {:?} inner {:?} ppp {}", rect, inner, s)); }
+                    crate::selftest::DRAG_TEST.lock().unwrap().side_header = Some(((inner.min.x + rect.min.x + 60.0) * s, (inner.min.y + rect.min.y + 17.0) * s));
+                }
+            }
+
+            // Dragging the page by its top bar takes it out of the bar: let go over the
+            // workspace and it stays there (at the shaded place); let go outside the window and it
+            // becomes a window of its own; let go in the bar again and nothing changes.
+            if out.dragging || out.dropped {
+                if self.selftest_on() { crate::selftest::log(&format!("side drag: dragging={} dropped={}", out.dragging, out.dropped)); }
+                let pos = ui.input(|i| i.pointer.latest_pos());
+                let outside = pos.is_none_or(|q| !ui.ctx().content_rect().contains(q));
+                let over_workspace = pos.is_some_and(|q| q.x >= st.sidebar_w);
+                let spot = pos.filter(|_| over_workspace && page.dockable()).and_then(|q| {
+                    let w = &self.spaces[self.active];
+                    drop_target(&w.rects, w.area, q, None, false)
+                });
+                let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("side_drag_preview")));
+                if out.dragging {
+                    if let Some(d) = spot {
+                        paint_drop_preview(&painter, st, &d);
+                    }
+                    if let Some(q) = pos {
+                        paint_drag_label(&painter, st, q, page.title());
+                    }
+                } else if let Some(d) = spot {
+                    to_workspace = Some((page, d));
+                } else if outside {
+                    window = Some(page);
+                }
+            }
         }
-        if let Some(page) = window {
+        if let Some((page, d)) = to_workspace {
+            self.dock_page(page, Some(d));
+        } else if let Some(page) = window {
             self.sidebar_pages.retain(|p| *p != page);
             self.sep[page.index()] = true;
         } else if let Some(page) = close {
             self.sidebar_pages.retain(|p| *p != page);
         }
+    }
+
+    fn selftest_on(&self) -> bool {
+        self.selftest.is_some()
     }
 
     fn spaces_list(&mut self, ui: &mut egui::Ui, st: &Settings) {
@@ -419,7 +461,7 @@ impl App {
                         paint_drop_preview(ui.painter(), st, &d);
                     }
                     if let Some((_, label)) = &drag_src {
-                        paint_drag_label(ui, st, pos, label);
+                        paint_drag_label(&ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("tile_drag_label"))), st, pos, label);
                     }
                     if dropped_src == Some(src) && over_sidebar {
                         sidebar_dock = tile_page;
@@ -473,12 +515,12 @@ pub fn paint_drop_preview(painter: &egui::Painter, st: &Settings, d: &DropSpot) 
     painter.rect_stroke(r, rad(st), Stroke::new(2.0, p.accent), egui::StrokeKind::Inside);
 }
 
-pub fn paint_drag_label(ui: &egui::Ui, st: &Settings, pos: Pos2, label: &str) {
+pub fn paint_drag_label(painter: &egui::Painter, st: &Settings, pos: Pos2, label: &str) {
     let p = st.pal();
-    let g = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(12.5), p.bg);
+    let g = painter.layout_no_wrap(label.to_string(), FontId::proportional(12.5), p.bg);
     let r = Rect::from_min_size(pos + Vec2::new(14.0, 14.0), g.size() + Vec2::new(20.0, 12.0));
-    ui.painter().rect_filled(r, rad(st), p.accent);
-    ui.painter().galley(r.min + Vec2::new(10.0, 6.0), g, p.bg);
+    painter.rect_filled(r, rad(st), p.accent);
+    painter.galley(r.min + Vec2::new(10.0, 6.0), g, p.bg);
 }
 
 /// Shaded left bar: "let go here to keep the page in the bar".

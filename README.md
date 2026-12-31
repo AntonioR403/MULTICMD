@@ -54,12 +54,17 @@ Install a specific version (or from a zip you already downloaded):
 
 *Settings → Apps → Installed apps → MULTICMD → Uninstall*, or:
 
-```powershell
-& "$env:LOCALAPPDATA\Programs\MULTICMD\uninstall.ps1"
+```
+multicmd --uninstall
 ```
 
+This works in CMD and in PowerShell and needs **no PowerShell scripts**: the program removes itself
+(a window asks for confirmation first). If the `multicmd` command is not available, use
+`"%LOCALAPPDATA%\Programs\MULTICMD\multicmd.exe" --uninstall` in CMD, or
+`& "$env:LOCALAPPDATA\Programs\MULTICMD\multicmd.exe" --uninstall` in PowerShell.
+
 Your notes, settings and added languages live in `%APPDATA%\MULTICMD` and are kept, unless you
-add `-RemoveData`.
+add `--remove-data`. Other options: `--yes` (do not ask) and `--quiet` (no windows, for scripts).
 
 ## Build it yourself
 

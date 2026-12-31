@@ -128,20 +128,20 @@ try {
     # ------------------------------------------------------------ "Installed apps" entry
     if (-not $NoRegister) {
         New-Item -Path $UninstallKey -Force | Out-Null
-        $uninstaller = Join-Path $InstallDir "uninstall.ps1"
+        $uninstaller = Join-Path $InstallDir "multicmd.exe"
         Set-ItemProperty -Path $UninstallKey -Name "DisplayName" -Value $AppName
         Set-ItemProperty -Path $UninstallKey -Name "DisplayIcon" -Value $target
         Set-ItemProperty -Path $UninstallKey -Name "InstallLocation" -Value $InstallDir
         Set-ItemProperty -Path $UninstallKey -Name "Publisher" -Value $AppName
         Set-ItemProperty -Path $UninstallKey -Name "NoModify" -Value 1 -Type DWord
         Set-ItemProperty -Path $UninstallKey -Name "NoRepair" -Value 1 -Type DWord
-        Set-ItemProperty -Path $UninstallKey -Name "UninstallString" -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$uninstaller`""
+        Set-ItemProperty -Path $UninstallKey -Name "UninstallString" -Value "`"$uninstaller`" --uninstall"
     }
 
     Write-Host ""
     Write-Host "$AppName is installed." -ForegroundColor Green
     Write-Host "Start it from the Start Menu, or type  multicmd  in a new CMD / PowerShell window."
-    Write-Host "To uninstall: Settings > Installed apps > $AppName   (or run uninstall.ps1 in $InstallDir)"
+    Write-Host "To uninstall: Settings > Installed apps > $AppName   (or type:  multicmd --uninstall)"
 }
 finally {
     Remove-Item -Path $work -Recurse -Force -ErrorAction SilentlyContinue

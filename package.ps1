@@ -21,7 +21,7 @@ if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
 Copy-Item $exe $stage
-Copy-Item (Join-Path $PSScriptRoot "uninstall.ps1") $stage
+Copy-Item (Join-Path $PSScriptRoot "uninstall.cmd") $stage
 foreach ($f in "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt") {
     if (Test-Path (Join-Path $PSScriptRoot $f)) { Copy-Item (Join-Path $PSScriptRoot $f) $stage }
 }

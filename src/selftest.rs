@@ -15,6 +15,8 @@ pub struct DragTest {
     pub sep_notes: bool,
     pub tile_notes: bool,
     pub side_notes: bool,
+    /// where to grab the Notes page that sits in the left bar, in screen pixels
+    pub side_header: Option<(f32, f32)>,
     pub focus_idx: usize,
     pub term_focus: bool,
     pub pane_count: usize,
@@ -28,6 +30,7 @@ pub static DRAG_TEST: std::sync::Mutex<DragTest> = std::sync::Mutex::new(DragTes
     sep_notes: false,
     tile_notes: false,
     side_notes: false,
+    side_header: None,
     focus_idx: 0,
     term_focus: false,
     pane_count: 0,
@@ -51,7 +54,11 @@ pub fn start(mode: String) {
         loop {
             std::thread::sleep(Duration::from_millis(100));
             let d = snapshot();
-            let ready = if mode == "open" { d.button.is_some() } else { d.child.is_some() && d.target.is_some() };
+            let ready = match mode.as_str() {
+                "open" => d.button.is_some(),
+                "sideout" | "sidewin" => d.side_header.is_some() && d.target.is_some(),
+                _ => d.child.is_some() && d.target.is_some(),
+            };
             if ready {
                 break;
             }
@@ -79,8 +86,13 @@ pub fn start(mode: String) {
             write_result(&format!("open=failed (window {}, tile {}, sidebar {})", after.sep_notes, after.tile_notes, after.side_notes));
             std::process::exit(1);
         }
-        let (c, target) = (d.child.unwrap(), d.target.unwrap());
-        let from = (c.0 + c.2 / 2.0, c.1 + 16.0);
+        let target = d.target.unwrap();
+        let from = if mode == "sideout" || mode == "sidewin" {
+            d.side_header.unwrap()
+        } else {
+            let c = d.child.unwrap();
+            (c.0 + c.2 / 2.0, c.1 + 16.0)
+        };
         os::fake_mouse::move_to(from.0, from.1);
         std::thread::sleep(Duration::from_millis(300));
         os::fake_mouse::left(true);

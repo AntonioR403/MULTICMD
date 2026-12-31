@@ -159,6 +159,7 @@ pub fn help_content(ui: &mut egui::Ui, st: &Settings) {
         bullet(ui, &p, t("Drag a page's window by its title bar over the main window or over the left bar and let go: the shaded area shows where it will land, and it stays there. Drag it back out of the window to make it a window again."));
         bullet(ui, &p, t("The “Add to workspace” button does the same without dragging. Settings always stays a window."));
         bullet(ui, &p, t("A page inside a workspace is moved like a terminal: drag its top bar. The window icon turns it back into a window of its own."));
+        bullet(ui, &p, t("A page kept in the left bar leaves it the same way: drag its top bar over the workspace to put it there, or outside the window to make it a window again."));
     });
     card(ui, st, t("Notices: what they are for"), &mut |ui| {
         bullet(ui, &p, t("They save you from watching every workspace: they tell you what happens in the workspaces you are not looking at."));

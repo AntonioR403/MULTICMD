@@ -45,12 +45,18 @@ Se tiver o `multicmd.exe` de outra forma (um zip, ou compilado por si), abra a a
 
 *Definições → Aplicações → Aplicações instaladas → MULTICMD → Desinstalar*, ou:
 
-```powershell
-& "$env:LOCALAPPDATA\Programs\MULTICMD\uninstall.ps1"
+```
+multicmd --uninstall
 ```
 
+Funciona no CMD e no PowerShell e **não precisa de scripts do PowerShell**: o próprio programa
+desinstala-se (uma janela pede confirmação). Se o comando `multicmd` não estiver disponível, use
+`"%LOCALAPPDATA%\Programs\MULTICMD\multicmd.exe" --uninstall` no CMD, ou
+`& "$env:LOCALAPPDATA\Programs\MULTICMD\multicmd.exe" --uninstall` no PowerShell.
+
 As notas, as definições e os idiomas adicionados ficam em `%APPDATA%\MULTICMD` e são mantidos,
-a não ser que acrescente `-RemoveData`.
+a não ser que acrescente `--remove-data`. Outras opções: `--yes` (não perguntar) e `--quiet`
+(sem janelas, para scripts).
 
 ## Publicar uma versão
 
