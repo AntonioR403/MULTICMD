@@ -37,6 +37,10 @@ Depois abra uma janela **nova** de CMD ou PowerShell e escreva:
 multicmd
 ```
 
+Se tiver o `multicmd.exe` de outra forma (um zip, ou compilado por si), abra a aplicação e vá a
+*Definições → Geral → Abrir pelo CMD e pelo PowerShell → Ativar o comando*: faz o mesmo passo do
+`PATH` sem o instalador (e *Desativar o comando* desfaz).
+
 ## Desinstalar
 
 *Definições → Aplicações → Aplicações instaladas → MULTICMD → Desinstalar*, ou:
@@ -51,7 +55,6 @@ a não ser que acrescente `-RemoveData`.
 ## Publicar uma versão
 
 1. Envie esta pasta para um repositório no GitHub.
-
 2. Crie e envie uma etiqueta de versão:
 
    ```powershell

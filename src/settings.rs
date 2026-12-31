@@ -42,6 +42,8 @@ pub struct SettingsUi {
     pub names: HashMap<String, String>,
     pub message: Option<String>,
     pub lang_message: Option<String>,
+    pub cmd_enabled: Option<bool>,
+    pub cmd_message: Option<String>,
     installed: bool,
 }
 
@@ -273,6 +275,27 @@ fn tab_general(ui: &mut egui::Ui, st: &mut Settings, su: &mut SettingsUi) {
         }
     });
     if let Some(m) = &su.lang_message {
+        ui.add_space(4.0);
+        ui.add(egui::Label::new(RichText::new(m).size(12.5).color(p.accent)).wrap());
+    }
+
+    // type `multicmd` in CMD or PowerShell
+    heading(ui, t("Open from CMD and PowerShell"));
+    ui.add(egui::Label::new(RichText::new(t("Type multicmd in any CMD or PowerShell window to open the app. This adds the app's folder to your PATH, only for your user.")).size(12.5).color(p.dim)).wrap());
+    ui.add_space(4.0);
+    let enabled = *su.cmd_enabled.get_or_insert_with(crate::command::enabled);
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(if enabled { t("Enabled: type multicmd in a new CMD or PowerShell window.") } else { t("Not enabled yet.") }).size(13.0).color(if enabled { p.accent } else { p.dim }));
+    });
+    ui.add_space(2.0);
+    if ui.button(if enabled { t("Disable the command") } else { t("Enable the command") }).clicked() {
+        su.cmd_message = Some(match crate::command::set_enabled(!enabled) {
+            Ok(()) => if enabled { t("Done. The command multicmd was removed from your PATH.") } else { t("Done. Open a new CMD or PowerShell window and type: multicmd") }.to_string(),
+            Err(_) => t("I could not change your PATH.").to_string(),
+        });
+        su.cmd_enabled = None;
+    }
+    if let Some(m) = &su.cmd_message {
         ui.add_space(4.0);
         ui.add(egui::Label::new(RichText::new(m).size(12.5).color(p.accent)).wrap());
     }

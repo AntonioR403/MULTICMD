@@ -39,6 +39,10 @@ Then open a **new** CMD or PowerShell window and type:
 multicmd
 ```
 
+If you got `multicmd.exe` some other way (a zip, or built it yourself), open the app and go to
+*Settings → General → Open from CMD and PowerShell → Enable the command*: it does the same
+`PATH` step without the installer (and *Disable the command* undoes it).
+
 Install a specific version (or from a zip you already downloaded):
 
 ```powershell
@@ -70,7 +74,6 @@ cargo install --git https://github.com/OWNER/REPO    # or install straight from 
 ## Publish a release (maintainers)
 
 1. Push this folder to a GitHub repository.
-
 2. Create and push a version tag:
 
    ```powershell

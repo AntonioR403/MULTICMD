@@ -2,6 +2,7 @@
 #![cfg_attr(all(not(debug_assertions), target_os = "windows"), windows_subsystem = "windows")]
 
 mod cheats;
+mod command;
 mod fonts;
 mod i18n;
 mod layout;
@@ -1027,6 +1028,11 @@ impl eframe::App for App {
 }
 
 fn main() -> eframe::Result {
+    // maintenance aid: `multicmd --write-icon assets/icon.ico` makes the program's icon file
+    if let Some(path) = arg_value("--write-icon") {
+        write_icon(&path);
+        return Ok(());
+    }
     // test aid: keep the app files (settings, notes, languages) in another folder
     if let Some(dir) = arg_value("--data-dir") {
         // SAFETY: nothing else is running yet, this is the first thing the program does.
@@ -1050,3 +1056,14 @@ fn main() -> eframe::Result {
     eframe::run_native(NAME, opts, Box::new(move |cc| Ok(Box::new(App::new(cc, shot.clone())))))
 }
 
+
+/// Writes the icon as a Windows .ico file with several sizes.
+fn write_icon(path: &str) {
+    use image::codecs::ico::{IcoEncoder, IcoFrame};
+    let frames: Vec<IcoFrame> = [16u32, 24, 32, 48, 64, 128, 256]
+        .iter()
+        .map(|&n| IcoFrame::as_png(&icon_rgba(n as usize), n, n, image::ExtendedColorType::Rgba8).expect("icon frame"))
+        .collect();
+    let file = std::fs::File::create(path).expect("create the icon file");
+    IcoEncoder::new(file).encode_images(&frames).expect("write the icon");
+}
