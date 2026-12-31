@@ -1,3 +1,4 @@
+#![allow(deprecated)] // some egui functions were renamed; the old names still work
 #![cfg_attr(all(not(debug_assertions), target_os = "windows"), windows_subsystem = "windows")]
 
 mod cheats;

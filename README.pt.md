@@ -13,14 +13,21 @@ Precisa do Windows 10 ou 11 (64 bits). Não precisa de ser administrador.
 **PowerShell**
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; & ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))
 ```
 
 **CMD**
 
 ```bat
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; & ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))"
 ```
+
+Troque `UTILIZADOR/REPOSITORIO` pelo utilizador e repositório do GitHub onde publicar o projeto.
+
+> A primeira parte de cada comando (`SecurityProtocol … Tls12`) é necessária no Windows PowerShell 5.1;
+> sem ela aparece *«Pedido abortado: A ligação terminou inesperadamente»*, porque o GitHub só aceita
+> TLS 1.2 ou mais recente. A versão tem de existir primeiro (veja «Publicar uma versão»), senão o
+> GitHub responde *404 Not Found*.
 
 O instalador põe o `multicmd.exe` em `%LOCALAPPDATA%\Programs\MULTICMD`, junta essa pasta ao `PATH`,
 cria um atalho no Menu Iniciar e uma entrada em *Definições → Aplicações → Aplicações instaladas*.

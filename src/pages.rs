@@ -8,7 +8,7 @@ use crate::notes::NotesState;
 use crate::settings::{settings_content, SettingsUi};
 use crate::term::Shell;
 use crate::theme::{Palette, Settings};
-use crate::widgets::{pill, rad};
+use crate::widgets::pill;
 use crate::{tagline, NAME};
 use eframe::egui::{self, CornerRadius, FontId, Pos2, Rect, RichText, Stroke, Vec2};
 

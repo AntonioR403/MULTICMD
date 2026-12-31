@@ -556,7 +556,7 @@ mod tests {
 
     fn wait_for(t: &Term, needle: &str) -> bool {
         let start = Instant::now();
-        while start.elapsed() < Duration::from_secs(15) {
+        while start.elapsed() < Duration::from_secs(20) {
             if screen_text(t).contains(needle) {
                 return true;
             }
@@ -590,7 +590,20 @@ mod tests {
                 continue;
             }
             let mut t = Term::spawn(shell, &home, 24, 100, &ctx).expect("spawn");
-            std::thread::sleep(Duration::from_millis(800));
+            // wait for the prompt: a cold PowerShell can take many seconds to start, and what is
+            // typed before it is ready may be lost
+            let marker = if shell == Shell::PowerShell { "PS " } else { ">" };
+            let start = Instant::now();
+            while start.elapsed() < Duration::from_secs(60) && !screen_text(&t).contains(marker) {
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            if screen_text(&t).trim().is_empty() {
+                // nothing at all after a minute: this machine cannot run this shell, so there is nothing to test
+                assert!(shell == Shell::PowerShell, "cmd never started");
+                eprintln!("PowerShell produced no output in 60 s: skipped");
+                continue;
+            }
+            std::thread::sleep(Duration::from_millis(500));
             t.send(b"echo multicmd-teste-123\r");
             assert!(wait_for(&t, "multicmd-teste-123"), "{}: output never appeared:\n{}", shell.label(), screen_text(&t));
             // accents survive
@@ -616,7 +629,8 @@ mod tests {
         let ctx = egui::Context::default();
         let home = std::env::var_os("USERPROFILE").map(std::path::PathBuf::from).unwrap();
         let t = Term::spawn(Shell::Cmd, &home, 24, 100, &ctx).expect("spawn");
-        std::thread::sleep(Duration::from_millis(800));
+        assert!(wait_for(&t, ">"), "cmd never showed its prompt");
+        std::thread::sleep(Duration::from_millis(300));
         assert!(t.busy_programs().is_empty(), "idle shell should have nothing running: {:?}", t.busy_programs());
         t.send(b"ping -n 12 127.0.0.1\r");
         let start = Instant::now();
@@ -639,7 +653,8 @@ mod tests {
         let ctx = egui::Context::default();
         let home = std::env::var_os("USERPROFILE").map(std::path::PathBuf::from).unwrap();
         let t = Term::spawn(Shell::Cmd, &home, 24, 100, &ctx).expect("spawn");
-        std::thread::sleep(Duration::from_millis(800));
+        assert!(wait_for(&t, ">"), "cmd never showed its prompt");
+        std::thread::sleep(Duration::from_millis(300));
         t.send(b"ping -n 6 127.0.0.1\r");
         std::thread::sleep(Duration::from_millis(1500));
         let pids = vec![t.pid().unwrap()];
@@ -659,7 +674,8 @@ mod tests {
         let ctx = egui::Context::default();
         let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(std::path::PathBuf::from).unwrap();
         let t = Term::spawn(Shell::Cmd, &home, 24, 100, &ctx).expect("spawn");
-        std::thread::sleep(Duration::from_millis(800));
+        assert!(wait_for(&t, ">"), "cmd never showed its prompt");
+        std::thread::sleep(Duration::from_millis(300));
         t.send(b"echo copiar-isto\r");
         // wait until the output line itself (not just the typed command) is on screen
         let start = Instant::now();

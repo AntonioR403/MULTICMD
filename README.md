@@ -15,14 +15,21 @@ You need Windows 10 or 11 (64-bit). No administrator rights are needed.
 **PowerShell**
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; & ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))
 ```
 
 **CMD**
 
 ```bat
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; & ([scriptblock]::Create((irm https://github.com/AntonioR403/MULTICMD/releases/latest/download/install.ps1)))"
 ```
+
+Replace `OWNER/REPO` with the GitHub user and repository where this project is published.
+
+> The first part of each command (`SecurityProtocol … Tls12`) is needed on Windows PowerShell 5.1,
+> which otherwise fails with *"The request was aborted: The connection was closed unexpectedly"*
+> because GitHub only accepts TLS 1.2 or newer. The release must exist first (see "Publish a
+> release" below), otherwise GitHub answers *404 Not Found*.
 
 The installer puts `multicmd.exe` in `%LOCALAPPDATA%\Programs\MULTICMD`, adds that folder to your
 `PATH`, creates a Start Menu shortcut and an entry in *Settings → Apps → Installed apps*.

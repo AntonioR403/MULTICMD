@@ -393,8 +393,6 @@ mod tests {
         assert_eq!(z(1500.0, 300.0), None);
     }
 
-    use super::*;
-
     #[test]
     fn grid_has_every_terminal_once() {
         for n in 1..=6u32 {
