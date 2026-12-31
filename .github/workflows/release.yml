@@ -1,0 +1,53 @@
+name: release
+
+# Pushing a version tag (for example v0.1.0) builds the program on Windows and publishes it
+# as a GitHub Release, together with the installer that people run from CMD or PowerShell.
+#   git tag v0.1.0
+#   git push origin v0.1.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build and pack
+        shell: pwsh
+        run: ./package.ps1
+
+      - name: Put this repository's name inside the installer
+        shell: pwsh
+        run: |
+          $text = Get-Content -Raw dist/install.ps1
+          $text = $text -replace 'OWNER/REPO', '${{ github.repository }}'
+          Set-Content -Path dist/install.ps1 -Value $text -Encoding UTF8
+
+      - name: Keep the files (also when no release is made)
+        uses: actions/upload-artifact@v4
+        with:
+          name: multicmd-windows
+          path: |
+            dist/multicmd-windows-x64.zip
+            dist/install.ps1
+            dist/install.cmd
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/multicmd-windows-x64.zip
+            dist/install.ps1
+            dist/install.cmd
