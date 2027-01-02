@@ -74,22 +74,6 @@ cargo run --release          # build and start
 cargo install --git https://github.com/OWNER/REPO    # or install straight from the source
 ```
 
-## Publish a release (maintainers)
-
-1. Push this folder to a GitHub repository.
-2. Create and push a version tag:
-
-   ```powershell
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-
-3. The *release* workflow builds the program on Windows and publishes `multicmd-windows-x64.zip`,
-   `install.ps1` (with the repository name filled in) and `install.cmd` in the release.
-   The commands above then work with `releases/latest/download/…`.
-
-The *ci* workflow builds and tests on every push.
-
 ## Good to know
 
 - Everything the app saves (settings, notes, languages you add) is a plain file in
