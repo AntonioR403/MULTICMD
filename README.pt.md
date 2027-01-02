@@ -55,16 +55,6 @@ As notas, as definições e os idiomas adicionados ficam em `%APPDATA%\MULTICMD`
 a não ser que acrescente `--remove-data`. Outras opções: `--yes` (não perguntar) e `--quiet`
 (sem janelas, para scripts).
 
-## Publicar uma versão
-
-1. Envie esta pasta para um repositório no GitHub.
-2. Crie e envie uma etiqueta de versão:
-
-   ```powershell
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-
 3. A automatização *release* compila o programa no Windows e publica o `multicmd-windows-x64.zip`,
    o `install.ps1` (já com o nome do repositório) e o `install.cmd`. A partir daí os comandos
    de instalação acima funcionam.
